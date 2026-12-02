@@ -46,6 +46,8 @@ const Motor = (() => {
   }
 
   // Atendimento de demonstradora: agendas mensais por loja (D.demonstradoras.agendas = [cliente, demonstradora, AAAAMM, meta]).
+  // Regra de 01/12/2026: só vale a agenda do mês mais recente da base (as meninas desligadas saem). A loja dessa agenda
+  // fica com a demonstradora atual em todo o histórico, em qualquer período escolhido (o período não muda o vínculo).
   // Mesmo nome fantasia = mesmo cliente: a agenda de qualquer cadastro vale para todos os cadastros do mesmo nome.
   // O cadastro da demonstradora ("... - DEMONST. 01") entra no grupo da loja (Fmt.chaveNome).
   const nomeGrupo = Fmt.chaveNome;
@@ -56,9 +58,11 @@ const Motor = (() => {
   }
   const nG = Math.max(0, ...grupoCliente) + 1;
   const demonstradoras = D.demonstradoras?.nomes || [];
-  const agendas = (D.demonstradoras?.agendas || []).map(([c, d, p, meta]) => ({ g: grupoCliente[c], d, p: pIdx.get(String(p)) ?? -1, meta })).filter((a) => a.p >= 0);
+  const agendasBase = D.demonstradoras?.agendas || [];
+  const mesAgendaAtual = agendasBase.reduce((m, a) => Math.max(m, Number(a[2]) || 0), 0);
+  const agendas = agendasBase.filter((a) => Number(a[2]) === mesAgendaAtual).map(([c, d, , meta]) => ({ g: grupoCliente[c], d, meta }));
   const temDemonstradoras = agendas.length > 0;
-  // Opções do filtro "Demonstradora" do topo: só quem tem agenda em alguma loja do painel.
+  // Opções do filtro "Demonstradora" do topo: só quem está na agenda do mês mais recente.
   const demonstradorasComAgenda = [...new Set(agendas.map((a) => a.d))].map((id) => ({ id, nome: demonstradoras[id] }));
 
   // Faturamento por mês (sem filtros) para saber quais meses têm dados.
@@ -132,24 +136,16 @@ const Motor = (() => {
     if (f.geo) for (let i = 0; i < nC; i += 1) if (cOK[i] && !f.geo.ok(i)) cOK[i] = 0;
     // Seleção feita por clique nas telas (gráfico, card ou linha de tabela): conjunto de clientes e/ou de produtos.
     if (f.selecao?.clientes) for (let i = 0; i < nC; i += 1) if (cOK[i] && !f.selecao.clientes.has(i)) cOK[i] = 0;
-    // Atendimento de demonstradora no período: meses com agenda e demonstradoras por cliente (grupo de nome fantasia).
-    // "Apenas lojas com atendimento": só clientes com agenda em ao menos um mês do período (a comparação usa as mesmas lojas).
-    // f.SDemo: meses que definem as lojas atendidas quando o cálculo é de outro período (ex.: ciclo anterior dos perdidos).
-    // Filtro "Demonstradora" do topo (f.demonstradora): só as lojas com agenda das demonstradoras escolhidas no período.
+    // Atendimento de demonstradora: lojas (grupo de nome fantasia) da agenda do mês mais recente, com todo o histórico.
+    // "Apenas lojas com atendimento": só essas lojas, em qualquer período (a comparação usa as mesmas lojas).
+    // Filtro "Demonstradora" do topo (f.demonstradora): só as lojas das demonstradoras escolhidas na agenda atual.
     const demoMeses = new Uint8Array(nG), demoNomes = new Map(), lojasDemoEscolhida = new Uint8Array(nG);
     const filtroDemo = f.demonstradora && f.demonstradora.size ? f.demonstradora : null;
-    {
-      const inDemo = f.SDemo ? new Uint8Array(nP) : inS;
-      if (f.SDemo) for (const p of f.SDemo) if (pIdx.has(p)) inDemo[pIdx.get(p)] = 1;
-      const visto = new Set();
-      for (const a of agendas) {
-        if (!inDemo[a.p]) continue;
-        const k = a.g * 64 + a.p;
-        if (!visto.has(k)) { visto.add(k); demoMeses[a.g] += 1; }
-        if (!demoNomes.has(a.g)) demoNomes.set(a.g, new Set());
-        demoNomes.get(a.g).add(a.d);
-        if (filtroDemo?.has(a.d)) lojasDemoEscolhida[a.g] = 1;
-      }
+    for (const a of agendas) {
+      demoMeses[a.g] = 1;
+      if (!demoNomes.has(a.g)) demoNomes.set(a.g, new Set());
+      demoNomes.get(a.g).add(a.d);
+      if (filtroDemo?.has(a.d)) lojasDemoEscolhida[a.g] = 1;
     }
     if (f.soDemonstradora) for (let i = 0; i < nC; i += 1) if (cOK[i] && !demoMeses[grupoCliente[i]]) cOK[i] = 0;
     if (filtroDemo) for (let i = 0; i < nC; i += 1) if (cOK[i] && !lojasDemoEscolhida[grupoCliente[i]]) cOK[i] = 0;
@@ -375,5 +371,5 @@ const Motor = (() => {
     return { val, qp, q };
   }
 
-  return { catFora, D, F, O, funcionario, temDemonstradoras, demonstradorasComAgenda, periodos, pIdx, clientes, produtos, vendedores, dic, nC, nPr, nV, nP, nCat, nFam, fatMes, mesesComDados, mesParcial, desloca, periodosComparacao, calcular, pvm, serieItem };
+  return { catFora, D, F, O, funcionario, temDemonstradoras, mesAgendaAtual, demonstradorasComAgenda, periodos, pIdx, clientes, produtos, vendedores, dic, nC, nPr, nV, nP, nCat, nFam, fatMes, mesesComDados, mesParcial, desloca, periodosComparacao, calcular, pvm, serieItem };
 })();

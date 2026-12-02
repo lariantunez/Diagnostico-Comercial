@@ -215,7 +215,7 @@ const Telas = (() => {
     window.__selRotulos = R.f.selecao?.rotulos || [];
     // Filtro "Apenas lojas com atendimento" (botão da aba de clientes) vale para o painel todo: aviso em todas as abas.
     if (R.f.soDemonstradora) {
-      const aviso = el("div", { class: "filtro-ativo" }, "Filtro aplicado: <strong>Apenas lojas com atendimento de demonstradora</strong> no período.");
+      const aviso = el("div", { class: "filtro-ativo" }, `Filtro aplicado: <strong>Apenas lojas com atendimento de demonstradora</strong> (agenda de ${Fmt.mes(String(M.mesAgendaAtual))}).`);
       aviso.append(el("button", { type: "button", class: "btn mini", onclick: () => window.dispatchEvent(new CustomEvent("painel:demonstradora")) }, "Tirar filtro"));
       alvo.append(aviso);
     }
@@ -646,25 +646,24 @@ ${atualPeriodo.includes(" - ") ? `De ${atualPeriodo.replace(" - ", " até ")}` :
     return out;
   }
   const colStatus = { chave: "status", titulo: "Situação", fmt: (v, r) => selo(v, COR_STATUS[r.st]) };
-  // Atendimento de demonstradora no período (agendas mensais da loja, pelo nome fantasia).
+  // Atendimento de demonstradora: agenda do mês mais recente da base (pelo nome fantasia), vale para todo o histórico.
   function dadosDemonstradora(R, c) {
     const meses = R.demo.meses(c);
-    return { atendimento: meses ? "Sim" : "Não", demoMeses: meses, demonstradoras: meses ? R.demo.nomes(c).map(Fmt.nome).join(", ") : "" };
+    return { atendimento: meses ? "Sim" : "Não", demonstradoras: meses ? R.demo.nomes(c).map(Fmt.nome).join(", ") : "" };
   }
   // Nomes cortados na célula: o balão mostra todas as demonstradoras, uma por linha.
   document.addEventListener("mousemove", (ev) => {
     const alvo = ev.target.closest?.("[data-demonstradoras]");
-    if (alvo) { const nomes = alvo.dataset.demonstradoras.split(", "); Graf.mostrarTooltip(ev, `Demonstradoras no período (${nomes.length})`, nomes.map((n) => [n, ""])); }
+    if (alvo) { const nomes = alvo.dataset.demonstradoras.split(", "); Graf.mostrarTooltip(ev, `Demonstradoras da agenda atual (${nomes.length})`, nomes.map((n) => [n, ""])); }
   });
   document.addEventListener("mouseout", (ev) => { if (ev.target.closest?.("[data-demonstradoras]") && !ev.relatedTarget?.closest?.("[data-demonstradoras]")) Graf.esconderTooltip(); });
   const colunasDemonstradora = () => (M.temDemonstradoras ? [
     { chave: "atendimento", titulo: "Atendimento de demonstradora", fmt: (v) => (v === "Sim" ? `<span class="delta sobe">Sim</span>` : "Não") },
-    { chave: "demonstradoras", titulo: "Demonstradoras no período", classe: "texto-longo", fmt: (v) => (v ? `<span class="tem-tooltip" data-demonstradoras="${Fmt.esc(v)}">${Fmt.esc(v)}</span>` : "—") },
-    { chave: "demoMeses", titulo: "Meses com demonstradora", num: true, fmt: (v) => (v ? Fmt.num(v) : "—") },
+    { chave: "demonstradoras", titulo: `Demonstradora (agenda de ${Fmt.mes(String(M.mesAgendaAtual))})`, classe: "texto-longo", fmt: (v) => (v ? `<span class="tem-tooltip" data-demonstradoras="${Fmt.esc(v)}">${Fmt.esc(v)}</span>` : "—") },
   ] : []);
 
   // Botão "Apenas lojas com atendimento" no topo direito (abas de clientes e de produtos): filtra o painel todo para as
-  // lojas com agenda de demonstradora no período; clicar de novo tira.
+  // lojas da agenda de demonstradora do mês mais recente (todo o histórico delas); clicar de novo tira.
   // Botões de filtro do topo da aba: "Apenas lojas com atendimento" (abas de clientes e de produtos) e "Apenas produtos
   // lançados" (todas as abas).
   function botaoDemonstradora(R, alvo, comDemonstradora = true) {
@@ -672,7 +671,7 @@ ${atualPeriodo.includes(" - ") ? `De ${atualPeriodo.replace(" - ", " até ")}` :
     if (comDemonstradora && M.temDemonstradoras) {
       const ligado = Boolean(R.f.soDemonstradora);
       barra.append(el("button", { type: "button", class: "btn btn-demonstradora", "aria-pressed": ligado ? "true" : "false",
-        title: "Lojas com agenda de demonstradora em pelo menos um mês do período (a comparação usa as mesmas lojas)",
+        title: `Lojas da agenda de demonstradora de ${Fmt.mes(String(M.mesAgendaAtual))}, com todo o histórico delas (a comparação usa as mesmas lojas)`,
         onclick: () => window.dispatchEvent(new CustomEvent("painel:demonstradora")) }, ligado ? "✓ Apenas lojas com atendimento" : "Apenas lojas com atendimento"));
     }
     // Produtos lançados: vendidos pela empresa no período e não no mesmo período do ano anterior (precisa da comparação).

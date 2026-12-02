@@ -53,7 +53,7 @@
     ["vendedor", "f-vendedor", "Vendedor", M.vendedores.map((v, id) => ({ id, nome: v.nome })).filter((o) => vendedoresComVenda.has(o.id)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))],
     ["familia", "f-familia", "Família", ordenarNomes(M.dic.familia)],
     ["categoria", "f-categoria", "Categoria (linha)", ordenarNomes(M.dic.categoria).filter((o) => !M.catFora[o.id])], // sem ME TERCEIROS, POTE, TAMPA, TERCEIROS - MP
-    // Lojas com agenda da demonstradora no período (ZVX/ZVY), com todo o faturamento da loja.
+    // Demonstradoras da agenda do mês mais recente (ZVX/ZVY); filtra as lojas delas, com todo o histórico da loja.
     ["demonstradora", "f-demonstradora", "Demonstradora", M.demonstradorasComAgenda.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))],
   ];
   for (const [chave, id, rotulo, opcoes] of defs) ctrls[chave] = UI.multi($(id), { rotulo, opcoes, aoMudar: (s) => { estado[chave] = s; agendar(); } });
